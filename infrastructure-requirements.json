@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "artefact": "attendance",
+  "requirements": [
+    {
+      "id": "owned-database",
+      "kind": "database",
+      "port": "pool",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18 through a pg-compatible pool; an Attendance-owned schema named attendance; separate migration and runtime roles; row-level or equivalent tenant isolation; transactional outbox; encrypted connections, data and backups; recoverable, isolated restore.",
+      "optional": false,
+      "failureBehavior": "Refuse affected operations and report unavailable; never substitute ephemeral state or report an uncommitted change as successful."
+    },
+    {
+      "id": "host-utc-assurance",
+      "kind": "utc-synchronisation",
+      "port": "clock.now() and timeAssurance()",
+      "contract": "CONTRACT.md",
+      "compatibility": "Infrastructure-owned UTC synchronisation with independently evidenced assurance, observed at most 60 seconds before use with at most 2000 milliseconds uncertainty; no system-clock fallback.",
+      "optional": false,
+      "failureBehavior": "Refuse timed writes and security decisions with attendance.time-untrusted."
+    }
+  ]
+}
