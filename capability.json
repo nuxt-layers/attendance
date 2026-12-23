@@ -1,0 +1,389 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/attendance",
+  "version": "0.0.0",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "AttendanceService",
+      "contractVersion": "1",
+      "interfaces": [
+        "participant-registration",
+        "invitations-and-responses",
+        "participation-eligibility",
+        "presence-observations",
+        "attendance-findings",
+        "attendance-views",
+        "provider-reconciliation",
+        "participation-history",
+        "attendance-change",
+        "register-lifecycle",
+        "attendance-http",
+        "attendance-errors",
+        "attendance-settings",
+        "attendance-tasks",
+        "attendance-report-source",
+        "attendance-presentation",
+        "help-resources",
+        "internationalisation-resources",
+        "attendance-policy-facts",
+        "attendance-rights"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Authentication",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion"
+      ],
+      "purpose": "Current caller and assurance, supplied by the host."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "^4",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Current resource-specific authority."
+    },
+    {
+      "capability": "Identity",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "standing-query"
+      ],
+      "purpose": "Current principal standing."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "temporal-validation",
+        "temporal-arithmetic"
+      ],
+      "purpose": "Time validation and arithmetic; the host supplies assured current time."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe error projection."
+    },
+    {
+      "capability": "UuidGenerator",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Opaque identifiers."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "content-digests",
+        "authenticated-encryption"
+      ],
+      "purpose": "Command commitments and protected cursors."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "effective-settings",
+        "setting-declaration"
+      ],
+      "purpose": "Effective technical settings."
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "policy-evaluation"
+      ],
+      "purpose": "Governed attendance rules and procedure requirements."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^0",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Independent evidence custody."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Safe operational diagnostics."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Purpose, disclosure and hold status."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "schedule-registration",
+        "occurrence-dispatch"
+      ],
+      "purpose": "Unattended maintenance."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Applicable legal constraints."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome",
+        "procedure-requirement-evidence"
+      ],
+      "purpose": "Policy-bound procedures."
+    },
+    {
+      "capability": "Profile",
+      "contractVersion": "^2",
+      "optional": true,
+      "interfaces": [
+        "disclosure-view"
+      ],
+      "purpose": "Participant display names."
+    },
+    {
+      "capability": "Profile",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "destination-resolution"
+      ],
+      "purpose": "Delivery destinations; the published contract does not yet offer them."
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "provider-operation",
+        "synchronisation"
+      ],
+      "purpose": "External evidence mode."
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "notice-intake",
+        "delivery-status"
+      ],
+      "purpose": "Invitation delivery."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^0",
+      "optional": true,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Distributed event delivery."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Required by the optional screens."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Required by the optional screens."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write"
+      ],
+      "purpose": "Immutable public metadata only."
+    },
+    {
+      "capability": "Subscription",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "entitlement-decision"
+      ],
+      "purpose": "Applicable service entitlement."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./nuxt",
+    "./nuxt/server",
+    "./testing"
+  ],
+  "ports": [
+    {
+      "port": "pool",
+      "optional": false
+    },
+    {
+      "port": "clock",
+      "optional": false
+    },
+    {
+      "port": "timeAssurance",
+      "optional": false
+    },
+    {
+      "port": "newId",
+      "optional": false
+    },
+    {
+      "port": "cryptography",
+      "optional": false
+    },
+    {
+      "port": "decide",
+      "optional": false
+    },
+    {
+      "port": "standing",
+      "optional": false
+    },
+    {
+      "port": "activitySource",
+      "optional": false
+    },
+    {
+      "port": "configuration",
+      "optional": false
+    },
+    {
+      "port": "policy",
+      "optional": false
+    },
+    {
+      "port": "audit",
+      "optional": false
+    },
+    {
+      "port": "diagnostics",
+      "optional": false
+    },
+    {
+      "port": "privacy",
+      "optional": false
+    },
+    {
+      "port": "resolveCaller",
+      "optional": true,
+      "purpose": "Required by the Nuxt composition"
+    },
+    {
+      "port": "sourceStanding",
+      "optional": true,
+      "purpose": "Controlled entry"
+    },
+    {
+      "port": "workflow",
+      "optional": true,
+      "purpose": "Policy-bound procedures"
+    },
+    {
+      "port": "legal",
+      "optional": true,
+      "purpose": "Where law applies"
+    },
+    {
+      "port": "entitlement",
+      "optional": true,
+      "purpose": "Chargeable service use"
+    },
+    {
+      "port": "displayNames",
+      "optional": true,
+      "purpose": "Participant labels"
+    },
+    {
+      "port": "notifications",
+      "optional": true,
+      "purpose": "External delivery"
+    },
+    {
+      "port": "guestAccess",
+      "optional": true,
+      "purpose": "Guest mode"
+    },
+    {
+      "port": "providerTrust",
+      "optional": true,
+      "purpose": "Provider mode"
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Immutable public metadata"
+    }
+  ],
+  "integration": {
+    "composition": "one createAttendance or provideAttendance call; host registers tasks, drains relay and registers guestSource",
+    "consumers": "use operations, HTTP routes, events or guestSource; never read the attendance schema"
+  }
+}
