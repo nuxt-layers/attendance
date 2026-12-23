@@ -73,7 +73,6 @@ export default defineNitroPlugin(() => provideAttendance({ ...hostPorts, resolve
 interface Attendance {
   ready(): Promise<Readiness>
   operations: AttendanceOperations                  // one member per operation-table row
-  guestSource: AttendanceGuestSource                // see Provided to other artefacts
   tasks: readonly AttendanceTask[]
   relay(publish: (event: AttendanceEvent, signal?: AbortSignal) => Promise<{ accepted: boolean }>,
         options?: { limit?: number; signal?: AbortSignal }): Promise<{ published: number; remaining: number }>
@@ -166,7 +165,7 @@ Conditional ports. Without one, the stated behaviour applies and nothing else ch
 | `entitlement` | Chargeable service use | `(q: { tenantId: string; action: string }) => Promise<{ decision: 'granted' \| 'refused' \| 'unknown' }>` | If policy requires entitlement, the action is refused. Guests consume no seat |
 | `displayNames` | Participant labels | `(q: { viewerId: string; subjectIds: string[]; purpose: 'listing' }) => Promise<{ subjectId: string; displayName?: string }[]>` (≤200) | Views show the opaque reference; search is by exact identifier |
 | `notifications` | External delivery | `{ notify(n: { recipientRef: string; template: 'invitation' \| 'reminder'; data: Record<string, string>; deduplicationKey: string }): Promise<{ status: 'accepted' \| 'failed' \| 'unknown'; deliveryRef?: string }>; status(deliveryRef: string): Promise<'accepted' \| 'delivered' \| 'failed' \| 'unknown'> }` | No delivery is claimed; assisted interaction only |
-| `guestAccess` | Guest mode | `{ issue(q: { source: 'attendance'; eligibilityRef: string; recipientRef: string }): Promise<{ status: 'accepted' \| 'failed' \| 'unknown' }>; revoke(q: { source: 'attendance'; eligibilityRef: string; reason: 'withdrawn' \| 'cancelled' \| 'superseded' \| 'disabled' }): Promise<{ status: 'accepted' \| 'unknown' }> }` | Guest mode unavailable |
+| `guestAccess` | Guest mode | `{ issue(q: { source: 'attendance'; eligibility: GuestEligibility; recipientRef: string }): Promise<{ status: 'accepted' \| 'failed' \| 'unknown' }>; revoke(q: { source: 'attendance'; eligibilityRef: string; sourceSequence: number; reason: 'withdrawn' \| 'cancelled' \| 'superseded' \| 'disabled' }): Promise<{ status: 'accepted' \| 'unknown' }> }` ([Guest access](#guest-access)) | Guest mode unavailable |
 | `cache` | Acceleration of immutable public metadata | `{ get(key: string): Promise<string \| null>; set(key: string, value: string, ttlSeconds: number): Promise<void> }`; keys carry installation, artefact, version and locale; at most 24 hours | Resolved directly |
 | `providerTrust` | Provider mode | `(envelope: ProviderEnvelope) => Promise<{ status: 'trusted' \| 'untrusted' \| 'unknown'; assurance?: string }>` | Local capture only |
 
@@ -464,7 +463,7 @@ interface ParticipantView { participant: Participant; rosterEntry: RosterEntry; 
   eligibility?: EligibilityAssertion['status']; finding?: { outcome: AttendanceOutcome; certainty: Certainty; stale: boolean } }
 interface EligibilityAssertion { eligibilityRef: string; participantId: string; activity: ActivityRef; purpose: string
   actions: string[]; status: 'eligible' | 'ineligible' | 'unknown'; reasonCode: string
-  sourceRefs: string[]; policyRevision: string; validUntil: Instant; revision: string }
+  sourceRefs: string[]; policyRevision: string; validUntil: Instant; revision: string; sequence: number }
 interface Observation extends Appended {
   registerId: string; participantId: string; segmentId?: string
   kind: 'check-in' | 'check-out' | 'point' | 'interval'
@@ -749,7 +748,7 @@ Payloads never contain contacts, notes, credentials or raw evidence.
 
 ### Scheduled work
 
-`tasks` holds `attendance.expire-invitations`, `attendance.invalidate-claims`, `attendance.review-due-finalisation`, `attendance.check-source-staleness`, `attendance.reconcile-audit`, `attendance.dispose-expired`, `attendance.review-retention` and `attendance.run-jobs`. Each processes at most one batch within 60 seconds, holds one lease per scope, is idempotent per occurrence and resumes from a durable cursor. No task finalises absence. Reminders go only for valid invitations, once per due occurrence.
+`tasks` holds `attendance.expire-invitations`, `attendance.invalidate-claims`, `attendance.review-due-finalisation`, `attendance.check-source-staleness`, `attendance.reconcile-audit`, `attendance.withdraw-guest-access`, `attendance.dispose-expired`, `attendance.review-retention` and `attendance.run-jobs`. Each processes at most one batch within 60 seconds, holds one lease per scope, is idempotent per occurrence and resumes from a durable cursor. No task finalises absence. Reminders go only for valid invitations, once per due occurrence.
 
 ### Accountability and diagnostics
 
@@ -761,22 +760,27 @@ Operators should alert when `oldestPendingSeconds` exceeds 900 or readiness fail
 
 Diagnostic events are `attendance.request-rejected`, `attendance.source-stale`, `attendance.capture-conflict`, `attendance.provider-failure`, `attendance.audit-pending`, `attendance.outbox-backlog`, `attendance.job-failed`, `attendance.recovery-required`, `attendance.integrity-failure` and `attendance.ready`.
 
-## Provided to other artefacts
+## Guest access
 
-**Guest eligibility, for Authentication.** `attendance.guestSource` matches Authentication's published guest-source port; the host registers it as `guestSources.attendance`.
+Attendance supplies and withdraws guest eligibility; Authentication issues and judges the guest session and never calls Attendance (ADR-0023). The host's `guestAccess` adapter maps `issue` to Authentication's `issueGuestChallenge` and `revoke` to `revokeGuestGrant`, and registers `attendance` as a trusted guest source.
 
 ```ts
-interface AttendanceGuestSource {
-  eligibility(input: { eligibilityRef: string }): Promise<{
-    eligibilityRef: string; sourceRevision: string; installationId: string; tenantId: string; owningGroupId: string
-    purpose: 'attendance.participation'; resourceRef: string        // '<registerId>:<participantId>'
-    permittedOperations: readonly ('attendance.own:read' | 'attendance.own:respond' | 'attendance.own:capture' | 'attendance.own:dispute')[]
-    expiresAt: Instant; state: 'eligible' | 'withdrawn' | 'expired'
-  } | null>
+interface GuestEligibility {
+  eligibilityRef: string; sourceRevision: string; sourceSequence: number   // the assertion's revision and sequence
+  installationId: string; tenantId: string; owningGroupId: string
+  purpose: 'attendance.participation'; resourceRef: string                 // '<registerId>:<participantId>'
+  permittedOperations: readonly ('attendance.own:read' | 'attendance.own:respond' | 'attendance.own:capture' | 'attendance.own:dispute')[]
+  expiresAt: Instant
 }
 ```
 
-It reads strongly and creates no session. `null` means unknown; it throws when the answer cannot be established; `ineligible` is reported as `withdrawn`. It never calls Authentication. Attendance revokes access on withdrawal, cancellation, representative change, linking or mode disablement. A forwarded, replayed or expired link confers nothing.
+- `sequence` is positive and increases with every change to the eligibility.
+- **Attendance reads its own current eligibility strongly on every guest operation.** A guest session alone is never authority; if eligibility is withdrawn, expired, ineligible, superseded or cannot be established, the operation is refused.
+- Guest permission reaches only Attendance's own `own` operations.
+- On withdrawal, cancellation, representative change, linking or mode disablement, Attendance revokes access: it records the revocation obligation in the same commit and `attendance.withdraw-guest-access` repeats `revoke` until it is `accepted`.
+- An `unknown` answer to `issue` is never reported as sent. A forwarded, replayed or expired link confers nothing.
+
+## Provided to other artefacts
 
 **Findings and views, for Enrolment, Training, Time & Attendance, Booking, Events and others.** Read with `getAttendance`, `getAttendanceSummary`, `listParticipants` and `getParticipationHistory` under a service caller granted the specific permission, and follow [events](#events). Consumers keep references and their own derived decisions, reassess on `AttendanceCorrected` and `ParticipationReferenceInvalidated`, and never infer presence from a missing answer. Educational participation and payable time are theirs to decide.
 
@@ -867,7 +871,7 @@ Help contexts are `attendance.` plus `registers`, `roster`, `invitations`, `capt
 
 ## Headless surface
 
-Everything except the screens: `createAttendance`, all operations, the guest source, events, tasks, the error catalogue, setting declarations and permissions. None of it needs Nuxt, a browser or the presentation settings.
+Everything except the screens: `createAttendance`, all operations, events, tasks, the error catalogue, setting declarations and permissions. None of it needs Nuxt, a browser or the presentation settings.
 
 ## You will hit this
 
@@ -888,8 +892,7 @@ These must be closed with their owners before the affected behaviour is accepted
 | # | Gap | Affects |
 |---|---|---|
 | 1 | Authorisation's published `authorise` cannot describe a guest or a participant's own record from facts | Guest mode; `own` permissions |
-| 2 | Attendance requires Authentication, and Authentication optionally requires Attendance's eligibility: a dependency cycle the architecture prohibits | Guest mode design |
-| 3 | Authentication publishes no caller of `acknowledgeClaimBinding`, and its challenge takes a delivery target where Attendance holds an opaque recipient reference | Guest mode |
-| 4 | Policy, Privacy, Legal Compliance, Scheduler, Logging, UUID Generator, Workflow, Notifications, Integrations, Caching and Subscription publish no contract | Their ports |
-| 5 | IAM Integration publishes no caller or decision composition; hosts compose Authentication and Authorisation directly | Composition effort |
-| 6 | Profile publishes no destination resolution | External delivery |
+| 2 | Authentication publishes no caller of `acknowledgeClaimBinding`, and its challenge takes a delivery target where Attendance holds an opaque recipient reference | Guest mode |
+| 3 | Policy, Privacy, Legal Compliance, Scheduler, Logging, UUID Generator, Workflow, Notifications, Integrations, Caching and Subscription publish no contract | Their ports |
+| 4 | IAM Integration publishes no caller or decision composition; hosts compose Authentication and Authorisation directly | Composition effort |
+| 5 | Profile publishes no destination resolution | External delivery |

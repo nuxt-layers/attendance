@@ -43,6 +43,15 @@
       "purpose": "Current caller and assurance, supplied by the host."
     },
     {
+      "capability": "Authentication",
+      "contractVersion": "^2",
+      "optional": true,
+      "interfaces": [
+        "guest-authentication"
+      ],
+      "purpose": "Guest mode, supplied through the guestAccess port."
+    },
+    {
       "capability": "Authorisation",
       "contractVersion": "^4",
       "optional": false,
@@ -383,7 +392,7 @@
     }
   ],
   "integration": {
-    "composition": "one createAttendance or provideAttendance call; host registers tasks, drains relay and registers guestSource",
-    "consumers": "use operations, HTTP routes, events or guestSource; never read the attendance schema"
+    "composition": "one createAttendance or provideAttendance call; host registers tasks and drains relay",
+    "consumers": "use operations, HTTP routes or events; never read the attendance schema"
   }
 }
