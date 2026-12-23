@@ -427,6 +427,8 @@ Errors are RFC 9457 `application/problem+json`: `type`, `title`, `status`, `code
 Identifiers are UUIDs and opaque. Every record carries installation and tenant. Mutable records have `id`, `tenantId`, `revision` (positive, increasing), `createdAt`, `updatedAt` and `actorRef`; append-only records have `id`, `tenantId`, `recordedAt`, `effectiveAt`, `actorRef` and any predecessor. `?` marks an optional field.
 
 ```ts
+interface Mutable { id: string; tenantId: string; revision: number; createdAt: Instant; updatedAt: Instant; actorRef: string }
+interface Appended { id: string; tenantId: string; recordedAt: Instant; effectiveAt: Instant; actorRef: string }
 interface SubjectRef { kind: 'principal' | 'external'; id: string }
 type Expectation = 'expected' | 'not-expected' | 'unknown'
 type Response = 'none' | 'accepted' | 'declined' | 'tentative' | 'withdrawn'
@@ -513,7 +515,16 @@ interface Summary { registerId: string; asOf: Instant; calculationVersion: 1; co
   suppressed: string[] }
 ```
 
-`Mutable` and `Appended` are the common fields described above.
+```ts
+type AttendanceOperations = {                        // one member per operation-table row, same name
+  [name: string]: (call: Call, input: never) => Promise<Outcome<unknown>>   // exact input and result: see tables
+}
+type ErrorCode = `attendance.${string}`              // exactly the codes under Errors
+type AttendancePermission = `attendance.${string}:${string}`   // exactly those under Permissions
+type EventType = AttendanceEvent['type']             // exactly those under Events
+type AuditType = string                              // exactly those under Accountability and diagnostics
+type DiagnosticEvent = `attendance.${string}`        // exactly those under Accountability and diagnostics
+```
 
 ### Inputs
 
@@ -709,7 +720,10 @@ Published only after commit, from the owner's outbox, through `relay`. Delivery 
 
 ```ts
 interface AttendanceEvent {
-  eventId: string; type: EventType; schemaVersion: 1; source: 'attendance'
+  eventId: string; schemaVersion: 1; source: 'attendance'
+  type: 'RegisterChanged' | 'ParticipantRegistered' | 'ParticipantLinked' | 'ExpectationChanged' | 'InvitationChanged'
+    | 'ParticipationResponseChanged' | 'AttendanceObservationRecorded' | 'ObservationVerified' | 'AttendanceVerified'
+    | 'AttendanceCorrected' | 'AttendanceDisputeChanged' | 'ParticipationReferenceInvalidated'
   installationId: string; tenantId: string
   aggregate: { type: 'register' | 'participant' | 'invitation' | 'observation' | 'finding' | 'dispute'; id: string; revision: number }
   sequence: number; effectiveAt: Instant; recordedAt: Instant; correlationId: string
