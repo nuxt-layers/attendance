@@ -90,9 +90,8 @@
       "purpose": "Safe error projection."
     },
     {
-      "capability": "UuidGenerator",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "capability": "UUIDGenerator",
+      "contractVersion": "1",
       "optional": false,
       "interfaces": [
         "generate-uuid"

@@ -128,7 +128,7 @@ Required unless marked. Ports receive only server-established values. A port tha
 | `pool` | `pg`-compatible pool, PostgreSQL 18, runtime role | Attendance owns schema `attendance`; `migrateAttendance` takes a separate migration-role pool |
 | `clock` | `{ now(): Instant }` | Canonical UTC. No system-clock fallback |
 | `timeAssurance` | `() => TimeAssurance \| Promise<TimeAssurance>` | `{ state: 'trusted' \| 'degraded' \| 'untrusted'; observedAt: Instant; uncertaintyMs: number; source: string }`. Timed writes and security decisions need `trusted`, observed at most 60 s ago, uncertainty at most 2000 ms |
-| `newId` | `() => string` | Unique lower-case UUIDv7 |
+| `newId` | `() => string` | Candidate canonical lower-case UUIDv7; Attendance enforces uniqueness |
 | `cryptography` | `{ digest(bytes): Promise<{ profile: 'sha256-v1'; hex: string }>; seal(bytes, context: SealContext): Promise<string>; open(token, context: SealContext): Promise<Uint8Array> }` | Authenticated encryption for cursors; `open` fails on any context mismatch |
 | `resolveCaller` (Nuxt only) | `(event) => Promise<Caller \| null>` | Current authenticated identity, tenant and assurance. Never built from request data |
 | `decide` | [`(query: AccessQuery) => Promise<AccessDecision>`](#access-port) | Current, resource-specific authority |
@@ -280,7 +280,7 @@ The ports are Attendance's statement of what it consumes. Where a provider publi
 | Profile | Display names | Published; no destination resolution |
 | Message Queue | Event transport | Published; the host binds `relay` |
 | UI, Theme Manager | Components and theme for screens | Published |
-| Policy, UUID Generator, Privacy, Legal Compliance, Scheduler, Logging, Workflow, Notifications, Integrations, Caching, Subscription | As named by each port | No public contract |
+| Policy, Privacy, Legal Compliance, Scheduler, Logging, Workflow, Notifications, Integrations, Caching, Subscription | As named by each port | No public contract |
 
 Activity owners such as Events, Booking or Enrolment are reached only through `activitySource`, `sourceStanding` and the `applyActivityRevision` and `applySourceStanding` operations. None is required. Nothing protected or current is ever cached.
 
@@ -893,6 +893,14 @@ These must be closed with their owners before the affected behaviour is accepted
 |---|---|---|
 | 1 | Authorisation's published `authorise` cannot describe a guest or a participant's own record from facts | Guest mode; `own` permissions |
 | 2 | Authentication publishes no caller of `acknowledgeClaimBinding`, and its challenge takes a delivery target where Attendance holds an opaque recipient reference | Guest mode |
-| 3 | Policy, Privacy, Legal Compliance, Scheduler, Logging, UUID Generator, Workflow, Notifications, Integrations, Caching and Subscription publish no contract | Their ports |
+| 3 | Policy, Privacy, Legal Compliance, Scheduler, Logging, Workflow, Notifications, Integrations, Caching and Subscription publish no contract | Their ports |
 | 4 | IAM Integration publishes no caller or decision composition; hosts compose Authentication and Authorisation directly | Composition effort |
 | 5 | Profile publishes no destination resolution | External delivery |
+
+## UUID Generator dependency binding
+
+Provider: `UUIDGenerator` contract version 1 (`1.0.0-target`), root package `@nuxt-layers/uuid-generator`; consult its root `CONTRACT.md`. This is a required dependency for owned records. The published target is sufficient for implementation and isolated contract substitutes, not proof of installed or operational compatibility.
+
+Use the synchronous `generate-uuid` operation, `generateUuid(7)`. Accept only `result.ok === true` with the requested supported version, RFC variant 2, canonical lowercase `result.value.text` and matching 16-octet bytes; project the text to any existing owner-local ID-only binding. Do not change existing owner-local signatures or pass business context into the UUID library. No new host business service or provider API is implied.
+
+Refuse the affected new allocation or admission using the owner's existing failure result; do not fabricate an identifier or silently fall back. Map `ok: false` or invalid provider output safely at the owner boundary without disclosing raw identifiers or provider exceptions. The record owner enforces scope and atomic uniqueness; retry a confirmed collision only within its bounded policy, never overwrite, and preserve an already allocated identifier on command replay or import. UUID validity does not grant access, prove existence, or establish trusted time. Test-only substitutes reproduce both successful and failed typed results; operational use requires independently accepted compatible revisions.
