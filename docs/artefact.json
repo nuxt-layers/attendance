@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "attendance",
+  "name": "Attendance",
+  "description": "Owns activity-scoped participation, invitations and responses, expected rosters, presence observations, verified findings, corrections and authorised disclosure; not reservations, enrolment or specialist outcomes.",
+  "kind": "capability",
+  "subtype": "service",
+  "classification": "domain",
+  "ownership": "domain",
+  "designRecord": "docs/capabilities/attendance/capability-record.md",
+  "provides": [
+    {
+      "id": "participant-registration",
+      "type": "service",
+      "description": "Register and resolve scoped participants and roster identities."
+    },
+    {
+      "id": "invitations-and-responses",
+      "type": "service",
+      "description": "Manage invitations, responses and non-binding participation intent."
+    },
+    {
+      "id": "participation-eligibility",
+      "type": "query",
+      "description": "Qualify source entitlement and effective eligibility without creating admission."
+    },
+    {
+      "id": "presence-observations",
+      "type": "command",
+      "description": "Record check-in, check-out and presence observations with provenance."
+    },
+    {
+      "id": "attendance-findings",
+      "type": "service",
+      "description": "Verify, correct and dispute versioned findings."
+    },
+    {
+      "id": "attendance-views",
+      "type": "query",
+      "description": "Supply authorised participant, observation and aggregate views with coverage."
+    },
+    {
+      "id": "provider-reconciliation",
+      "type": "service",
+      "description": "Accept qualified external observations and reconcile uncertain evidence."
+    },
+    {
+      "id": "participation-history",
+      "type": "query",
+      "description": "Supply scoped history and export."
+    },
+    {
+      "id": "attendance-change",
+      "type": "event",
+      "description": "Publish committed participant, response, observation, verification and correction changes."
+    },
+    {
+      "id": "register-lifecycle",
+      "type": "service",
+      "description": "Own register and occurrence lifecycle, expectation and coverage."
+    },
+    {
+      "id": "attendance-http",
+      "type": "http-api",
+      "description": "Map authorised typed operations to versioned HTTP."
+    },
+    {
+      "id": "attendance-errors",
+      "type": "errors",
+      "description": "Source-owned safe error definitions."
+    },
+    {
+      "id": "attendance-settings",
+      "type": "configuration",
+      "description": "Declare and read effective technical settings."
+    },
+    {
+      "id": "attendance-tasks",
+      "type": "service",
+      "description": "Bounded maintenance, reconciliation and job controls."
+    },
+    {
+      "id": "attendance-report-source",
+      "type": "query",
+      "description": "Scoped measures and source projections."
+    },
+    {
+      "id": "attendance-presentation",
+      "type": "presentation",
+      "description": "Optional native attendance workspace and embedding."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Native context-aware help contribution."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Native interface message contribution."
+    },
+    {
+      "id": "attendance-policy-facts",
+      "type": "query",
+      "description": "Bounded facts for designated policy evaluation."
+    },
+    {
+      "id": "attendance-rights",
+      "type": "service",
+      "description": "Qualified restriction and disposition coordination."
+    }
+  ],
+  "requires": [
+    {
+      "id": "authentication",
+      "interface": "authentication-assertion",
+      "optional": false,
+      "scope": "Protected requests",
+      "rationale": "Independently established current caller and assurance."
+    },
+    {
+      "id": "authentication",
+      "interface": "guest-authentication",
+      "optional": true,
+      "scope": "Selected accountless Attendance mode",
+      "rationale": "Supply and withdraw guest eligibility and request scoped guest challenges.",
+      "absenceMode": "Accountless mode unavailable; account holders unaffected."
+    },
+    {
+      "id": "authorisation",
+      "interface": "access-decision",
+      "optional": false,
+      "scope": "Protected requests",
+      "rationale": "Current resource-specific authority."
+    },
+    {
+      "id": "identity",
+      "interface": "standing-query",
+      "optional": false,
+      "scope": "Protected requests",
+      "rationale": "Qualified current standing and scope."
+    },
+    {
+      "id": "clock",
+      "interface": "current-time",
+      "optional": false,
+      "scope": "Timed commands and decisions",
+      "rationale": "Qualified source time."
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-validation",
+      "optional": false,
+      "scope": "Time evidence",
+      "rationale": "Validate times and intervals."
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-arithmetic",
+      "optional": false,
+      "scope": "Duration and deadlines",
+      "rationale": "Elapsed and expiry calculations."
+    },
+    {
+      "id": "error-normalisation",
+      "interface": "normalise-error",
+      "optional": false,
+      "scope": "All modes",
+      "rationale": "Safe source errors."
+    },
+    {
+      "id": "random-signature",
+      "interface": "generate-uuid",
+      "optional": false,
+      "scope": "Owned records",
+      "rationale": "Opaque IDs."
+    },
+    {
+      "id": "cryptographic",
+      "interface": "content-digests",
+      "optional": false,
+      "scope": "Command identity",
+      "rationale": "Canonical intent commitments."
+    },
+    {
+      "id": "cryptographic",
+      "interface": "authenticated-encryption",
+      "optional": false,
+      "scope": "Protected cursors",
+      "rationale": "Confidential scoped cursor protection."
+    },
+    {
+      "id": "configuration",
+      "interface": "effective-settings",
+      "optional": false,
+      "scope": "Governed live operation",
+      "rationale": "Effective validated technical settings."
+    },
+    {
+      "id": "configuration",
+      "interface": "setting-declaration",
+      "optional": false,
+      "scope": "Governed live operation",
+      "rationale": "Register technical settings."
+    },
+    {
+      "id": "policy",
+      "interface": "policy-evaluation",
+      "optional": false,
+      "scope": "Protected and consequential decisions",
+      "rationale": "Designated governed evaluation authority for attendance rules and procedure requirements."
+    },
+    {
+      "id": "audit",
+      "interface": "evidence-intake",
+      "optional": false,
+      "scope": "Live accountability",
+      "rationale": "Independent custody and receipt."
+    },
+    {
+      "id": "logging",
+      "interface": "diagnostic-intake",
+      "optional": false,
+      "scope": "Live diagnostics",
+      "rationale": "Safe operational signals."
+    },
+    {
+      "id": "privacy",
+      "interface": "disclosure-constraint",
+      "optional": false,
+      "scope": "Live disclosure",
+      "rationale": "Qualified restriction and purpose constraints."
+    },
+    {
+      "id": "privacy",
+      "interface": "retention-coordination",
+      "optional": false,
+      "scope": "Live retention",
+      "rationale": "Qualified rights and disposition."
+    },
+    {
+      "id": "scheduler",
+      "interface": "schedule-registration",
+      "optional": false,
+      "scope": "Unattended live maintenance",
+      "rationale": "Register durable scheduled work."
+    },
+    {
+      "id": "scheduler",
+      "interface": "occurrence-dispatch",
+      "optional": false,
+      "scope": "Unattended live maintenance",
+      "rationale": "Qualified occurrence and recovery."
+    },
+    {
+      "id": "legal-compliance",
+      "interface": "qualified-constraint",
+      "optional": true,
+      "scope": "Applicable legal constraints",
+      "rationale": "Qualified legal authority.",
+      "absenceMode": "Refuse affected action if applicability cannot be established; no invented legal advice."
+    },
+    {
+      "id": "workflow",
+      "interface": "approval-outcome",
+      "optional": true,
+      "scope": "Mandated procedures",
+      "rationale": "Verify completion evidence.",
+      "absenceMode": "Refuse operations requiring unavailable procedure; direct execution only with confirmed absence."
+    },
+    {
+      "id": "workflow",
+      "interface": "procedure-requirement-evidence",
+      "optional": true,
+      "scope": "Mandated procedures",
+      "rationale": "Verify applicable procedure requirement evidence.",
+      "absenceMode": "Refuse unknown required procedure."
+    },
+    {
+      "id": "profile",
+      "interface": "disclosure-view",
+      "optional": true,
+      "scope": "Resolved participant display",
+      "rationale": "Purpose-limited source labels.",
+      "absenceMode": "Use permitted opaque reference; no fabricated profile."
+    },
+    {
+      "id": "profile",
+      "interface": "destination-resolution",
+      "optional": true,
+      "scope": "External delivery",
+      "rationale": "Qualified contact destination.",
+      "absenceMode": "No external dispatch without qualified destination."
+    },
+    {
+      "id": "integrations",
+      "interface": "provider-operation",
+      "optional": true,
+      "scope": "External evidence mode",
+      "rationale": "Qualified external source operation.",
+      "absenceMode": "Disable external mode; local capture unaffected."
+    },
+    {
+      "id": "integrations",
+      "interface": "synchronisation",
+      "optional": true,
+      "scope": "External evidence mode",
+      "rationale": "Scoped evidence reconciliation.",
+      "absenceMode": "Preserve pending source conflicts; local capture unaffected."
+    },
+    {
+      "id": "notifications",
+      "interface": "notice-intake",
+      "optional": true,
+      "scope": "Invitation delivery mode",
+      "rationale": "Dispatch approved notice.",
+      "absenceMode": "No delivery claim; assisted interaction possible."
+    },
+    {
+      "id": "notifications",
+      "interface": "delivery-status",
+      "optional": true,
+      "scope": "Invitation delivery mode",
+      "rationale": "Delivery reconciliation.",
+      "absenceMode": "Delivery status unknown; never infer acceptance."
+    },
+    {
+      "id": "message-queue",
+      "interface": "message-handoff",
+      "optional": true,
+      "scope": "Distributed delivery mode",
+      "rationale": "Transport committed facts.",
+      "absenceMode": "Durable outbox remains pending."
+    },
+    {
+      "id": "theme-manager",
+      "interface": "effective-theme",
+      "optional": true,
+      "scope": "Native presentation enabled",
+      "rationale": "Approved theme.",
+      "absenceMode": "Headless remains usable; native mode unavailable."
+    },
+    {
+      "id": "ui",
+      "interface": "component-library",
+      "optional": true,
+      "scope": "Native presentation enabled",
+      "rationale": "Approved reusable controls.",
+      "absenceMode": "Headless remains usable; native mode unavailable."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-read",
+      "optional": true,
+      "scope": "Immutable metadata acceleration",
+      "rationale": "Scoped cache read.",
+      "absenceMode": "Direct resource resolution."
+    },
+    {
+      "id": "caching",
+      "interface": "cache-write",
+      "optional": true,
+      "scope": "Immutable metadata acceleration",
+      "rationale": "Scoped cache write.",
+      "absenceMode": "Direct resource resolution."
+    },
+    {
+      "id": "subscription",
+      "interface": "entitlement-decision",
+      "optional": true,
+      "scope": "Applicable commercial entitlement",
+      "rationale": "Qualified source service entitlement.",
+      "absenceMode": "Refuse affected operation if required entitlement unknown."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "events",
+      "type": "information-exchange",
+      "rationale": "Optional event/occurrence context; generic participation does not require Events."
+    },
+    {
+      "target": "booking",
+      "type": "information-exchange",
+      "rationale": "Optional reservation evidence; attendance does not reserve capacity."
+    },
+    {
+      "target": "enrolment",
+      "type": "information-exchange",
+      "rationale": "Optional admission standing; Attendance does not admit learners."
+    },
+    {
+      "target": "training",
+      "type": "information-exchange",
+      "rationale": "Generic presence evidence may support independent specialist learning-participation decisions."
+    },
+    {
+      "target": "time-attendance",
+      "type": "information-exchange",
+      "rationale": "Actual work-time statements remain separately owned."
+    },
+    {
+      "target": "identity",
+      "type": "information-exchange",
+      "rationale": "Trusted participant and caller context, including secure accountless access, does not create a duplicate person master."
+    },
+    {
+      "target": "profile",
+      "type": "information-exchange",
+      "rationale": "Trusted participant and caller context, including secure accountless access, does not create a duplicate person master."
+    },
+    {
+      "target": "authentication",
+      "type": "information-exchange",
+      "rationale": "Trusted participant and caller context, including secure accountless access, does not create a duplicate person master."
+    },
+    {
+      "target": "authorisation",
+      "type": "information-exchange",
+      "rationale": "Trusted participant and caller context, including secure accountless access, does not create a duplicate person master."
+    },
+    {
+      "target": "location",
+      "type": "information-exchange",
+      "rationale": "Qualified location/time, effective rules and lawful disclosure constrain observations."
+    },
+    {
+      "target": "clock",
+      "type": "information-exchange",
+      "rationale": "Qualified location/time, effective rules and lawful disclosure constrain observations."
+    },
+    {
+      "target": "configuration",
+      "type": "information-exchange",
+      "rationale": "Qualified location/time, effective rules and lawful disclosure constrain observations."
+    },
+    {
+      "target": "privacy",
+      "type": "information-exchange",
+      "rationale": "Qualified location/time, effective rules and lawful disclosure constrain observations."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "information-exchange",
+      "rationale": "Qualified location/time, effective rules and lawful disclosure constrain observations."
+    },
+    {
+      "target": "integrations",
+      "type": "information-exchange",
+      "rationale": "Optional provider evidence, delivery and conditional event transport do not establish presence."
+    },
+    {
+      "target": "notifications",
+      "type": "information-exchange",
+      "rationale": "Optional provider evidence, delivery and conditional event transport do not establish presence."
+    },
+    {
+      "target": "message-queue",
+      "type": "information-exchange",
+      "rationale": "Optional provider evidence, delivery and conditional event transport do not establish presence."
+    },
+    {
+      "target": "audit",
+      "type": "information-exchange",
+      "rationale": "Independent receipts, diagnostics and derived summaries do not mutate source findings."
+    },
+    {
+      "target": "logging",
+      "type": "information-exchange",
+      "rationale": "Independent receipts, diagnostics and derived summaries do not mutate source findings."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Independent receipts, diagnostics and derived summaries do not mutate source findings."
+    },
+    {
+      "target": "workflow",
+      "type": "information-exchange",
+      "rationale": "Verify required procedure completion without owning workflow state."
+    },
+    {
+      "target": "subscription",
+      "type": "information-exchange",
+      "rationale": "Service entitlement only when applicable; guest participation is not a billable seat."
+    },
+    {
+      "target": "help",
+      "type": "information-exchange",
+      "rationale": "Native help resource contribution; independent of Help mounting."
+    },
+    {
+      "target": "localisation",
+      "type": "information-exchange",
+      "rationale": "Approved language variants without automatic evidence translation."
+    },
+    {
+      "target": "search",
+      "type": "information-exchange",
+      "rationale": "Optional non-personal source metadata contribution."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0017",
+    "ADR-0018",
+    "ADR-0019",
+    "ADR-0022",
+    "ADR-0023"
+  ],
+  "unresolvedRelationships": [],
+  "presentation": "optional",
+  "implementation": [
+    "typescript",
+    "nuxt-layer"
+  ],
+  "deployment": [
+    "in-process",
+    "worker"
+  ]
+}
